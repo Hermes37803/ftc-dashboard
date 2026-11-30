@@ -32,6 +32,7 @@ package org.firstinspires.ftc.teamcode;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -63,7 +64,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * Remove or comment out the @Disabled line to add this OpMode to the Driver Station OpMode list
  */
 
-@TeleOp(name="BasicOmniOpMode", group="Linear OpMode")
+@TeleOp(name="BasicOmniOpMode_Linear", group="Linear OpMode")
 public class BasicOmniOpMode_Linear extends LinearOpMode {
 
     // Declare OpMode members for each of the 4 motors.
@@ -74,13 +75,15 @@ public class BasicOmniOpMode_Linear extends LinearOpMode {
     private DcMotor frontRightDrive = null;
     private DcMotor backRightDrive = null;
     private DcMotor intakeMotor = null;
-    private DcMotor launcherMotor = null;
+    private DcMotorEx launcherMotor = null;
     private Servo gateServo = null;
 
     private boolean toggleIntake = false;
     private double intakePower = -0.5;
     private boolean toggleLauncher = false;
-    private double launcherPower = 0.9;
+    private double launcherPower = 0.55;
+
+    private double launcherVelocity = 0.0;
     private double gateWaitTime = 0.8;
     private int yawDirection = 0;
     private double gateServoPosition = 0.0;
@@ -96,7 +99,8 @@ public class BasicOmniOpMode_Linear extends LinearOpMode {
         frontRightDrive = hardwareMap.get(DcMotor.class, "front_right_drive");
         backRightDrive = hardwareMap.get(DcMotor.class, "back_right_drive");
         intakeMotor = hardwareMap.get(DcMotor.class, "intake_motor");
-        launcherMotor = hardwareMap.get(DcMotor.class, "launcher_motor");
+        launcherMotor = hardwareMap.get(DcMotorEx.class, "launcher_motor");
+        launcherMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         gateServo = hardwareMap.get(Servo.class, "gate_servo");
 
         // ########################################################################################
@@ -115,6 +119,13 @@ public class BasicOmniOpMode_Linear extends LinearOpMode {
         backRightDrive.setDirection(DcMotor.Direction.REVERSE);
         intakeMotor.setDirection(DcMotor.Direction.FORWARD);
         launcherMotor.setDirection(DcMotor.Direction.FORWARD);
+
+        double launcherMultiplier = 0.8;
+        double ticksPerRev = 28; // Replace with your motor's ticks per revolution
+        double ticksPerSecond = (6000.0 / 60.0) * ticksPerRev * launcherMultiplier;
+
+
+
 
         // Wait for the game to start (driver presses START)
         telemetry.addData("Status", "Initialized");
@@ -162,9 +173,9 @@ public class BasicOmniOpMode_Linear extends LinearOpMode {
             }
 
             if (gamepad2.squareWasPressed()) {
-                if (launcherPower < 0) {
+                if (launcherMultiplier < 0) {
                     //Make not backwards. Good!!!!
-                    launcherPower = -launcherPower;
+                    launcherMultiplier = -launcherMultiplier;
                 }
                 toggleLauncher = !toggleLauncher;
                 launcherTimer.reset();
@@ -196,23 +207,24 @@ public class BasicOmniOpMode_Linear extends LinearOpMode {
             }
 
             if (gamepad2.dpadUpWasPressed()) {
-                launcherPower += 0.025;
+                launcherMultiplier += 0.025;
             }
             if (gamepad2.dpadDownWasPressed()) {
-                launcherPower -= 0.025;
+                launcherMultiplier -= 0.025;
             }
             if (gamepad2.triangleWasPressed()) {
-                launcherPower = -launcherPower;
+                launcherMultiplier = -launcherMultiplier;
             }
 
-            if (launcherPower < -1.0) {
-                launcherPower = -1.0;
-            } else if (launcherPower > 1.0) {
-                launcherPower = 1.0;
+            if (launcherMultiplier < -1.0) {
+                launcherMultiplier = -1.0;
+            } else if (launcherMultiplier > 1.0) {
+                launcherMultiplier = 1.0;
             }
             //DO SPINNY THING
             if (toggleLauncher) {
-                launcherMotor.setPower(launcherPower);
+                launcherMotor.setVelocity(((6000)/60.0) * 28.0 * launcherMultiplier)
+                ; //formula to get velocity from rpm
             } else {
                 launcherMotor.setPower(0.0);
             }
@@ -279,7 +291,7 @@ public class BasicOmniOpMode_Linear extends LinearOpMode {
             telemetry.addData("Status", "Run Time: " + runtime.toString());
             telemetry.addData("Front left/Right", "%4.2f, %4.2f", frontLeftPower, frontRightPower);
             telemetry.addData("Back  left/Right", "%4.2f, %4.2f", backLeftPower, backRightPower);
-            telemetry.addData("Current Launcher Power", launcherPower);
+            telemetry.addData("Current Launcher Power", launcherMultiplier);
             telemetry.addData("Gate Wait Time", gateWaitTime);
             telemetry.update();
 
